@@ -1,52 +1,103 @@
+<!-- index.html -->
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Form Pemesanan Parkir</title>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     body { font-family: Arial; padding: 20px; background: #f2f2f2; }
-    input, select, button { width: 100%; padding: 10px; margin: 10px 0; }
+    h2 { text-align: center; }
+    .form-container {
+      background: white; padding: 20px; border-radius: 10px;
+      max-width: 400px; margin: auto; box-shadow: 0 0 10px #ccc;
+    }
+    input, button {
+      width: 100%; padding: 10px; margin: 10px 0;
+      border: 1px solid #ccc; border-radius: 5px;
+    }
+    #statusParkir {
+      font-weight: bold; text-align: center;
+      margin-top: 10px;
+      padding: 10px;
+      background: #e0e0e0;
+      border-radius: 5px;
+    }
   </style>
 </head>
 <body>
-  <h2>Form Pemesanan Parkir</h2>
-  <form id="formPemesanan">
-    <input type="text" id="nama" placeholder="Nama Lengkap" required>
-    <input type="text" id="plat" placeholder="Plat Nomor (misal BK1234ND)" required>
-    <select id="slot">
-      <option value="Slot 1">Slot 1</option>
-      <option value="Slot 2">Slot 2</option>
-    </select>
-    <button type="submit">Pesan Parkir</button>
-  </form>
+  <h2>Pemesanan Parkir</h2>
+  <div class="form-container">
+    <div id="statusParkir">Memuat status parkir...</div>
+    
+    <input type="text" id="nama" placeholder="Nama Lengkap" required />
+    <input type="text" id="plat" placeholder="Plat Nomor" required />
+    <input type="tel" id="nohp" placeholder="Nomor HP" required />
+    
+    <button onclick="pesanParkir()">Pesan Sekarang</button>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 
   <script>
+    // Konfigurasi Firebase kamu (ganti dengan milikmu)
     const firebaseConfig = {
-      databaseURL: "https://parkir-monitoring-default-rtdb.firebaseio.com/"
+      apiKey: "API_KEY_MU",
+      authDomain: "parkir-monitoring.firebaseapp.com",
+      databaseURL: "https://parkir-monitoring-default-rtdb.firebaseio.com/",
+      projectId: "parkir-monitoring",
+      storageBucket: "parkir-monitoring.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
     };
+
+    // Inisialisasi Firebase
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    document.getElementById("formPemesanan").addEventListener("submit", function(e) {
-      e.preventDefault();
+    // Tampilkan status parkir dari Firebase
+    const statusEl = document.getElementById('statusParkir');
+    const slotRef = db.ref("slot1");
+
+    slotRef.on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (data && data.status === "Terisi") {
+        statusEl.innerText = "Slot Parkir: TERISI";
+        statusEl.style.background = "#ffcdd2";
+      } else {
+        statusEl.innerText = "Slot Parkir: KOSONG";
+        statusEl.style.background = "#c8e6c9";
+      }
+    });
+
+    // Fungsi pesan parkir
+    function pesanParkir() {
       const nama = document.getElementById("nama").value;
       const plat = document.getElementById("plat").value;
-      const slot = document.getElementById("slot").value;
-      const waktu = new Date().toISOString();
+      const nohp = document.getElementById("nohp").value;
 
-      const data = {
-        nama, plat, slot,
-        status: "Menunggu",
-        waktu
-      };
+      if (nama === "" || plat === "" || nohp === "") {
+        alert("Harap lengkapi semua kolom!");
+        return;
+      }
 
-      db.ref("pemesanan").push(data)
-        .then(() => alert("Pemesanan berhasil dikirim!"))
-        .catch((error) => alert("Gagal: " + error));
-    });
+      slotRef.once("value").then(snapshot => {
+        const data = snapshot.val();
+        if (data && data.status === "Terisi") {
+          alert("Maaf, slot parkir sudah terisi!");
+        } else {
+          // Simpan ke Firebase
+          slotRef.set({
+            nama: nama,
+            plat: plat,
+            nohp: nohp,
+            status: "Terisi"
+          });
+          alert("Pemesanan berhasil!");
+        }
+      });
+    }
   </script>
 </body>
 </html>
